@@ -20,12 +20,15 @@ class TeacherDashboard extends StatelessWidget {
           'TIU Teacher Portal',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.notifications_outlined),
-          ),
-        ],
+       actions: [
+  IconButton(
+    onPressed: () {
+      Navigator.pop(context);
+    },
+    icon: const Icon(Icons.logout),
+    tooltip: 'Logout',
+  ),
+],
       ),
 
       body: SingleChildScrollView(

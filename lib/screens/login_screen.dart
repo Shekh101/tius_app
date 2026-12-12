@@ -45,7 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   } else if (user.role == 'student') {
-    Navigator.pushReplacement(
+    Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => StudentDashboard(
@@ -54,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   } else if (user.role == 'teacher') {
-    Navigator.pushReplacement(
+    Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => TeacherDashboard(

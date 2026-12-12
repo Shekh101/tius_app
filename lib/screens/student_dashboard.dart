@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'courses_screen.dart';
 
 class StudentDashboard extends StatelessWidget {
   final String studentName;
@@ -20,12 +21,15 @@ class StudentDashboard extends StatelessWidget {
           'TIU Student Portal',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.notifications_outlined),
-          ),
-        ],
+       actions: [
+  IconButton(
+    onPressed: () {
+      Navigator.pop(context);
+    },
+    icon: const Icon(Icons.logout),
+    tooltip: 'Logout',
+  ),
+],
       ),
 
       body: SingleChildScrollView(
@@ -122,11 +126,19 @@ class StudentDashboard extends StatelessWidget {
 
             const SizedBox(height: 15),
 
-            _buildMenuItem(
-              'My Courses',
-              'View your enrolled courses',
-              Icons.menu_book,
-            ),
+           _buildMenuItem(
+       'My Courses',
+       'View your enrolled courses',
+        Icons.menu_book,
+       onTap: () {
+        Navigator.push(
+         context,
+        MaterialPageRoute(
+         builder: (context) => const CoursesScreen(),
+      ),
+    );
+  },
+),
 
             _buildMenuItem(
               'My Schedule',
@@ -250,12 +262,16 @@ class StudentDashboard extends StatelessWidget {
   }
 
   // Quick Access Menu Item
-  Widget _buildMenuItem(
-    String title,
-    String subtitle,
-    IconData icon,
-  ) {
-    return Container(
+ Widget _buildMenuItem(
+  String title,
+  String subtitle,
+  IconData icon, {
+  VoidCallback? onTap,
+}) {
+  return InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(15),
+    child: Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
@@ -308,6 +324,7 @@ class StudentDashboard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
