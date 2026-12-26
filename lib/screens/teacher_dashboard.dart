@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'teacher_courses_screen.dart';
 import 'teacher_student_list_screen.dart';
+import 'teacher_manage_grades_screen.dart';
+import 'teacher_attendance_screen.dart';
+import 'teacher_announcements_screen.dart';
 
 class TeacherDashboard extends StatelessWidget {
   final String teacherName;
@@ -159,28 +162,52 @@ class TeacherDashboard extends StatelessWidget {
 ),
 
             // Manage Grades
-            _buildMenuItem(
-              'Manage Grades',
-              'Enter and review student grades',
-              Icons.grade,
-              onTap: () {},
-            ),
+           _buildMenuItem(
+  'Manage Grades',
+  'Enter and review student grades',
+  Icons.grade,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            const TeacherManageGradesScreen(),
+      ),
+    );
+  },
+),
 
             // Attendance
-            _buildMenuItem(
-              'Attendance',
-              'Manage student attendance',
-              Icons.fact_check,
-              onTap: () {},
-            ),
+           _buildMenuItem(
+  'Attendance',
+  'Manage student attendance',
+  Icons.fact_check,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            const TeacherAttendanceScreen(),
+      ),
+    );
+  },
+),
 
             // Announcements
-            _buildMenuItem(
-              'Announcements',
-              'Share news with your students',
-              Icons.campaign,
-              onTap: () {},
-            ),
+         _buildMenuItem(
+  'Announcements',
+  'Share news with your students',
+  Icons.campaign,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            const TeacherAnnouncementsScreen(),
+      ),
+    );
+  },
+),
 
             const SizedBox(height: 25),
 
