@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'courses_screen.dart';
+import 'schedule_screen.dart';
+import 'grades_screen.dart';
+import 'attendance_screen.dart';
+import 'announcements_screen.dart';
+import 'student_profile_screen.dart';
 
 class StudentDashboard extends StatelessWidget {
   final String studentName;
@@ -140,23 +145,78 @@ class StudentDashboard extends StatelessWidget {
   },
 ),
 
-            _buildMenuItem(
-              'My Schedule',
-              'Check your weekly timetable',
-              Icons.calendar_today,
-            ),
+
+_buildMenuItem(
+  'My Profile',
+  'View your personal and academic information',
+  Icons.person,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const StudentProfileScreen(),
+      ),
+    );
+  },
+),
+
+
+_buildMenuItem(
+  'Attendance',
+  'Check your attendance records',
+  Icons.fact_check,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AttendanceScreen(),
+      ),
+    );
+  },
+),
+
 
             _buildMenuItem(
-              'My Grades',
-              'View your academic results',
-              Icons.bar_chart,
-            ),
+  'My Schedule',
+  'View your weekly timetable',
+  Icons.calendar_month,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const ScheduleScreen(),
+      ),
+    );
+  },
+),
 
-            _buildMenuItem(
-              'Announcements',
-              'Read the latest university news',
-              Icons.campaign,
-            ),
+      _buildMenuItem(
+       'My Grades',
+       'View your academic results',
+        Icons.grade,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const GradesScreen(),
+      ),
+    );
+  },
+),
+
+           _buildMenuItem(
+  'Announcements',
+  'Stay updated with university news',
+  Icons.campaign,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AnnouncementsScreen(),
+      ),
+    );
+  },
+),
 
             const SizedBox(height: 25),
 

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'teacher_courses_screen.dart';
+import 'teacher_student_list_screen.dart';
 
 class TeacherDashboard extends StatelessWidget {
   final String teacherName;
@@ -13,6 +15,7 @@ class TeacherDashboard extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F4F6),
 
+      // App Bar
       appBar: AppBar(
         backgroundColor: const Color(0xFF780A3D),
         foregroundColor: Colors.white,
@@ -20,17 +23,18 @@ class TeacherDashboard extends StatelessWidget {
           'TIU Teacher Portal',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-       actions: [
-  IconButton(
-    onPressed: () {
-      Navigator.pop(context);
-    },
-    icon: const Icon(Icons.logout),
-    tooltip: 'Logout',
-  ),
-],
+        actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
+          ),
+        ],
       ),
 
+      // Dashboard Body
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -55,7 +59,7 @@ class TeacherDashboard extends StatelessWidget {
 
             const SizedBox(height: 25),
 
-            // Overview
+            // Teaching Overview
             const Text(
               'Teaching Overview',
               style: TextStyle(
@@ -121,34 +125,61 @@ class TeacherDashboard extends StatelessWidget {
 
             const SizedBox(height: 15),
 
+            // My Courses
             _buildMenuItem(
               'My Courses',
-              'Manage your teaching courses',
+              'View your assigned courses',
               Icons.menu_book,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => TeacherCoursesScreen(
+                      teacherName: teacherName,
+                    ),
+                  ),
+                );
+              },
             ),
 
-            _buildMenuItem(
-              'Student List',
-              'View your enrolled students',
-              Icons.people,
-            ),
+            // Student List
+           _buildMenuItem(
+  'Student List',
+  'View your enrolled students',
+  Icons.people,
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            const TeacherStudentListScreen(),
+      ),
+    );
+  },
+),
 
+            // Manage Grades
             _buildMenuItem(
               'Manage Grades',
               'Enter and review student grades',
               Icons.grade,
+              onTap: () {},
             ),
 
+            // Attendance
             _buildMenuItem(
               'Attendance',
               'Manage student attendance',
               Icons.fact_check,
+              onTap: () {},
             ),
 
+            // Announcements
             _buildMenuItem(
               'Announcements',
               'Share news with your students',
               Icons.campaign,
+              onTap: () {},
             ),
 
             const SizedBox(height: 25),
@@ -256,60 +287,69 @@ class TeacherDashboard extends StatelessWidget {
   Widget _buildMenuItem(
     String title,
     String subtitle,
-    IconData icon,
-  ) {
+    IconData icon, {
+    required VoidCallback onTap,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
       ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF7EAF0),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              icon,
-              color: const Color(0xFF780A3D),
-            ),
-          ),
-
-          const SizedBox(width: 15),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF7EAF0),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: Colors.black54,
-                    fontSize: 12,
-                  ),
+                child: Icon(
+                  icon,
+                  color: const Color(0xFF780A3D),
                 ),
-              ],
-            ),
-          ),
+              ),
 
-          const Icon(
-            Icons.arrow_forward_ios,
-            size: 16,
-            color: Colors.grey,
+              const SizedBox(width: 15),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: Colors.black54,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: Colors.grey,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
