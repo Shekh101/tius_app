@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
-import 'teacher_courses_screen.dart';
-import 'teacher_student_list_screen.dart';
-import 'teacher_manage_grades_screen.dart';
-import 'teacher_attendance_screen.dart';
+import '../data/helpers.dart';
+import '../data/sample_assignments.dart';
+import '../data/sample_courses.dart';
+import '../data/sample_students.dart';
+import '../models/course.dart';
+import '../theme/app_theme.dart';
+import '../widgets/course_card.dart';
+import '../widgets/custom_app_bar.dart';
+import '../widgets/dashboard_card.dart';
+import '../widgets/navigation_menu.dart';
 import 'teacher_announcements_screen.dart';
+import 'teacher_attendance_screen.dart';
+import 'teacher_courses_screen.dart';
+import 'teacher_manage_grades_screen.dart';
+import 'teacher_student_list_screen.dart';
 
-class TeacherDashboard extends StatelessWidget {
+class TeacherDashboard extends StatefulWidget {
   final String teacherName;
 
   const TeacherDashboard({
@@ -14,368 +24,162 @@ class TeacherDashboard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F4F6),
+  State<TeacherDashboard> createState() => _TeacherDashboardState();
+}
 
-      // App Bar
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF780A3D),
-        foregroundColor: Colors.white,
-        title: const Text(
-          'TIU Teacher Portal',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+class _TeacherDashboardState extends State<TeacherDashboard> {
+  Future<void> openScreen(Widget screen) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => screen),
+    );
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Course> courses = coursesForTeacher(widget.teacherName);
+    final List<String> courseCodes = [];
+    int classesToday = 0;
+
+    for (final course in courses) {
+      courseCodes.add(course.courseCode);
+      if (daysUntilClass(course) == 0) {
+        classesToday++;
+      }
+    }
+
+    final List<Course> upcomingClasses =
+        sortByNextClass(courses).take(3).toList();
+
+    return Scaffold(
+      appBar: CustomAppBar(
+        title: 'TIU Teacher Portal',
         actions: [
           IconButton(
             onPressed: () {
-              Navigator.pop(context);
+              showLogoutDialog(context);
             },
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
           ),
         ],
       ),
-
-      // Dashboard Body
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Welcome
             Text(
-              'Hello, $teacherName 👋',
+              'Hello, ${widget.teacherName} 👋',
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF780A3D),
+                color: AppTheme.maroon,
               ),
             ),
-
             const SizedBox(height: 8),
-
             const Text(
               'Welcome to your teacher dashboard.',
               style: TextStyle(color: Colors.black54),
             ),
-
             const SizedBox(height: 25),
-
-            // Teaching Overview
-            const Text(
-              'Teaching Overview',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _buildInfoCard(
-                    'Courses',
-                    '4',
-                    Icons.menu_book,
-                  ),
+            _buildSectionTitle('Teaching Overview'),
+            DashboardOverview(
+              cards: [
+                DashboardCard(
+                  title: 'Courses',
+                  value: '${courses.length}',
+                  icon: Icons.menu_book,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildInfoCard(
-                    'Students',
-                    '120',
-                    Icons.people,
-                  ),
+                DashboardCard(
+                  title: 'Students',
+                  value: '${countStudentsInCourses(courses)}',
+                  icon: Icons.people,
+                ),
+                DashboardCard(
+                  title: 'Assignments',
+                  value: '${assignmentsForCourses(courseCodes)}',
+                  icon: Icons.assignment,
+                ),
+                DashboardCard(
+                  title: 'Classes Today',
+                  value: '$classesToday',
+                  icon: Icons.calendar_today,
                 ),
               ],
             ),
-
-            const SizedBox(height: 12),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _buildInfoCard(
-                    'Assignments',
-                    '8',
-                    Icons.assignment,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildInfoCard(
-                    'Classes Today',
-                    '3',
-                    Icons.calendar_today,
-                  ),
-                ),
-              ],
-            ),
-
             const SizedBox(height: 30),
-
-            // Quick Access
-            const Text(
-              'Quick Access',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            // My Courses
-            _buildMenuItem(
-              'My Courses',
-              'View your assigned courses',
-              Icons.menu_book,
+            _buildSectionTitle('Quick Access'),
+            NavigationMenuItem(
+              title: 'My Courses',
+              subtitle: 'View your assigned courses',
+              icon: Icons.menu_book,
               onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => TeacherCoursesScreen(
-                      teacherName: teacherName,
-                    ),
-                  ),
+                openScreen(
+                  TeacherCoursesScreen(teacherName: widget.teacherName),
                 );
               },
             ),
-
-            // Student List
-           _buildMenuItem(
-  'Student List',
-  'View your enrolled students',
-  Icons.people,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            const TeacherStudentListScreen(),
-      ),
-    );
-  },
-),
-
-            // Manage Grades
-           _buildMenuItem(
-  'Manage Grades',
-  'Enter and review student grades',
-  Icons.grade,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            const TeacherManageGradesScreen(),
-      ),
-    );
-  },
-),
-
-            // Attendance
-           _buildMenuItem(
-  'Attendance',
-  'Manage student attendance',
-  Icons.fact_check,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            const TeacherAttendanceScreen(),
-      ),
-    );
-  },
-),
-
-            // Announcements
-         _buildMenuItem(
-  'Announcements',
-  'Share news with your students',
-  Icons.campaign,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            const TeacherAnnouncementsScreen(),
-      ),
-    );
-  },
-),
-
+            NavigationMenuItem(
+              title: 'Student List',
+              subtitle: 'View your enrolled students',
+              icon: Icons.people,
+              onTap: () {
+                openScreen(
+                  TeacherStudentListScreen(teacherName: widget.teacherName),
+                );
+              },
+            ),
+            NavigationMenuItem(
+              title: 'Manage Grades',
+              subtitle: 'Enter and review student grades',
+              icon: Icons.grade,
+              onTap: () {
+                openScreen(
+                  TeacherManageGradesScreen(teacherName: widget.teacherName),
+                );
+              },
+            ),
+            NavigationMenuItem(
+              title: 'Attendance',
+              subtitle: 'Manage student attendance',
+              icon: Icons.fact_check,
+              onTap: () {
+                openScreen(
+                  TeacherAttendanceScreen(teacherName: widget.teacherName),
+                );
+              },
+            ),
+            NavigationMenuItem(
+              title: 'Announcements',
+              subtitle: 'Share news with your students',
+              icon: Icons.campaign,
+              onTap: () {
+                openScreen(
+                  TeacherAnnouncementsScreen(teacherName: widget.teacherName),
+                );
+              },
+            ),
             const SizedBox(height: 25),
-
-            // Upcoming Classes
-            const Text(
-              'Upcoming Classes',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: const Row(
-                children: [
-                  Icon(
-                    Icons.access_time,
-                    color: Color(0xFF780A3D),
-                    size: 30,
-                  ),
-
-                  SizedBox(width: 15),
-
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Mobile Application Development',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: 5),
-                        Text(
-                          '09:00 AM - 10:30 AM',
-                          style: TextStyle(
-                            color: Colors.black54,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildSectionTitle('Upcoming Classes'),
+            for (final course in upcomingClasses)
+              UpcomingClassCard(course: course),
           ],
         ),
       ),
     );
   }
 
-  // Information Card
-  Widget _buildInfoCard(
-    String title,
-    String value,
-    IconData icon,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            icon,
-            color: const Color(0xFF780A3D),
-            size: 28,
-          ),
-
-          const SizedBox(height: 12),
-
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 23,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF780A3D),
-            ),
-          ),
-
-          const SizedBox(height: 5),
-
-          Text(
-            title,
-            style: const TextStyle(color: Colors.black54),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Menu Item
-  Widget _buildMenuItem(
-    String title,
-    String subtitle,
-    IconData icon, {
-    required VoidCallback onTap,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(15),
-        child: Padding(
-          padding: const EdgeInsets.all(15),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7EAF0),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  icon,
-                  color: const Color(0xFF780A3D),
-                ),
-              ),
-
-              const SizedBox(width: 15),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const Icon(
-                Icons.arrow_forward_ios,
-                size: 16,
-                color: Colors.grey,
-              ),
-            ],
-          ),
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 19,
+          fontWeight: FontWeight.bold,
         ),
       ),
     );

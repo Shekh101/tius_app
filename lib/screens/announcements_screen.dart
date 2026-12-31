@@ -1,60 +1,57 @@
 import 'package:flutter/material.dart';
+import '../data/sample_announcements.dart';
+import '../models/announcement.dart';
+import '../theme/app_theme.dart';
 
-class AnnouncementsScreen extends StatelessWidget {
+class AnnouncementsScreen extends StatefulWidget {
   const AnnouncementsScreen({super.key});
 
-  final List<Map<String, dynamic>> announcements = const [
-    {
-      'title': 'Final Exam Schedule',
-      'category': 'Exams',
-      'date': 'December 25, 2026',
-      'description':
-          'The final examination schedule has been published. Students are advised to check their exam dates and times.',
-      'icon': Icons.event_note,
-      'color': Colors.red,
-    },
-    {
-      'title': 'University Holiday',
-      'category': 'General',
-      'date': 'December 23, 2026',
-      'description':
-          'The university will be closed on the announced holiday. Regular classes will resume afterward.',
-      'icon': Icons.calendar_today,
-      'color': Colors.blue,
-    },
-    {
-      'title': 'Registration Reminder',
-      'category': 'Registration',
-      'date': 'December 20, 2026',
-      'description':
-          'Students are reminded to complete their course registration before the deadline.',
-      'icon': Icons.app_registration,
-      'color': Colors.orange,
-    },
-    {
-      'title': 'Programming Workshop',
-      'category': 'Events',
-      'date': 'December 18, 2026',
-      'description':
-          'A programming workshop will be organized for students interested in mobile application development.',
-      'icon': Icons.computer,
-      'color': Colors.green,
-    },
-    {
-      'title': 'Library Working Hours',
-      'category': 'General',
-      'date': 'December 15, 2026',
-      'description':
-          'The university library has updated its working hours during the examination period.',
-      'icon': Icons.local_library,
-      'color': Colors.purple,
-    },
+  @override
+  State<AnnouncementsScreen> createState() => _AnnouncementsScreenState();
+}
+
+class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
+  String selectedCategory = 'All';
+
+  final List<String> categories = [
+    'All',
+    'General',
+    'Exams',
+    'Registration',
+    'Events',
+    'Course',
   ];
+
+  List<Announcement> get filteredAnnouncements {
+    if (selectedCategory == 'All') {
+      return announcementList;
+    }
+    return announcementList
+        .where((announcement) => announcement.category == selectedCategory)
+        .toList();
+  }
+
+  IconData iconForCategory(String category) {
+    if (category == 'Exams') return Icons.event_note;
+    if (category == 'Registration') return Icons.app_registration;
+    if (category == 'Events') return Icons.computer;
+    if (category == 'Course') return Icons.school;
+    return Icons.campaign;
+  }
+
+  Color colorForCategory(String category) {
+    if (category == 'Exams') return Colors.red;
+    if (category == 'Registration') return Colors.orange;
+    if (category == 'Events') return Colors.green;
+    if (category == 'Course') return AppTheme.maroon;
+    return Colors.blue;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final List<Announcement> announcements = filteredAnnouncements;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
       appBar: AppBar(
         title: const Text(
           'Announcements',
@@ -63,99 +60,154 @@ class AnnouncementsScreen extends StatelessWidget {
             color: Colors.white,
           ),
         ),
-        backgroundColor: const Color(0xFF780A3D),
+        backgroundColor: AppTheme.maroon,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: announcements.length,
-        itemBuilder: (context, index) {
-          final announcement = announcements[index];
-
-          return Card(
-            margin: const EdgeInsets.only(bottom: 16),
-            elevation: 2,
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        backgroundColor:
-                            (announcement['color'] as Color)
-                                .withOpacity(0.12),
-                        child: Icon(
-                          announcement['icon'] as IconData,
-                          color: announcement['color'] as Color,
-                        ),
+      body: Column(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Row(
+              children: [
+                for (final category in categories)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(category),
+                      selected: selectedCategory == category,
+                      selectedColor: AppTheme.maroon,
+                      backgroundColor: Colors.white,
+                      labelStyle: TextStyle(
+                        color: selectedCategory == category
+                            ? Colors.white
+                            : AppTheme.maroon,
+                        fontWeight: FontWeight.bold,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          announcement['title'] as String,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFCEAF1),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          announcement['category'] as String,
-                          style: const TextStyle(
-                            color: Color(0xFF780A3D),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        announcement['date'] as String,
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  Text(
-                    announcement['description'] as String,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.black87,
-                      height: 1.5,
+                      onSelected: (selected) {
+                        setState(() {
+                          selectedCategory = category;
+                        });
+                      },
                     ),
                   ),
-                ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: announcements.isEmpty
+                ? const Center(
+                    child: Text(
+                      'No announcements in this category.',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: announcements.length,
+                    itemBuilder: (context, index) {
+                      return _buildAnnouncementCard(announcements[index]);
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnnouncementCard(Announcement announcement) {
+    final Color color = colorForCategory(announcement.category);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: color.withValues(alpha: 0.12),
+                  child: Icon(
+                    iconForCategory(announcement.category),
+                    color: color,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    announcement.title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFCEAF1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    announcement.category,
+                    style: const TextStyle(
+                      color: AppTheme.maroon,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  announcement.date,
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              announcement.message,
+              style: const TextStyle(
+                fontSize: 14,
+                color: Colors.black87,
+                height: 1.5,
               ),
             ),
-          );
-        },
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(
+                  Icons.person_outline,
+                  size: 16,
+                  color: Colors.grey,
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    '${announcement.author} • ${announcement.course}',
+                    style: const TextStyle(
+                      color: Colors.grey,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

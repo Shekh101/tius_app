@@ -1,71 +1,44 @@
 import 'package:flutter/material.dart';
+import '../data/sample_courses.dart';
+import '../data/sample_grades.dart';
+import '../data/sample_students.dart';
+import '../models/course.dart';
+import '../models/grade.dart';
+import '../models/student.dart';
+import '../theme/app_theme.dart';
 
 class TeacherManageGradesScreen extends StatefulWidget {
-  const TeacherManageGradesScreen({super.key});
+  final String teacherName;
+
+  const TeacherManageGradesScreen({
+    super.key,
+    required this.teacherName,
+  });
 
   @override
   State<TeacherManageGradesScreen> createState() =>
       _TeacherManageGradesScreenState();
 }
 
-class _TeacherManageGradesScreenState
-    extends State<TeacherManageGradesScreen> {
-  final Color maroon = const Color(0xFF780A3D);
+class _TeacherManageGradesScreenState extends State<TeacherManageGradesScreen> {
+  final TextEditingController assignmentController = TextEditingController();
+  final TextEditingController midtermController = TextEditingController();
+  final TextEditingController finalController = TextEditingController();
 
-  final TextEditingController assignmentController =
-      TextEditingController();
-
-  final TextEditingController midtermController =
-      TextEditingController();
-
-  final TextEditingController finalController =
-      TextEditingController();
-
-  String selectedCourse = 'ITCS312';
+  late final List<Course> courses;
+  late String selectedCourse;
   String? selectedStudent;
 
   double? totalMark;
   String? letterGrade;
   String? result;
 
-  final List<Map<String, String>> courses = [
-    {
-      'code': 'ITCS312',
-      'name': 'Mobile Application Development',
-    },
-    {
-      'code': 'ITCS301',
-      'name': 'Database Systems',
-    },
-    {
-      'code': 'ITCS305',
-      'name': 'Web Development',
-    },
-    {
-      'code': 'ITCS310',
-      'name': 'Software Engineering',
-    },
-  ];
-
-  final Map<String, List<Map<String, String>>> studentsByCourse = {
-    'ITCS312': [
-      {'id': '202400123', 'name': 'Ahmed Mohammed'},
-      {'id': '202400124', 'name': 'Sara Ali'},
-      {'id': '202400125', 'name': 'Omar Hassan'},
-    ],
-    'ITCS301': [
-      {'id': '202400126', 'name': 'Dilan Karim'},
-      {'id': '202400127', 'name': 'Aram Ahmed'},
-    ],
-    'ITCS305': [
-      {'id': '202400128', 'name': 'Lana Mustafa'},
-      {'id': '202400129', 'name': 'Kawa Ali'},
-    ],
-    'ITCS310': [
-      {'id': '202400130', 'name': 'Rojin Mohammed'},
-      {'id': '202400131', 'name': 'Haval Omar'},
-    ],
-  };
+  @override
+  void initState() {
+    super.initState();
+    courses = coursesForTeacher(widget.teacherName);
+    selectedCourse = courses.isEmpty ? '' : courses.first.courseCode;
+  }
 
   @override
   void dispose() {
@@ -75,24 +48,46 @@ class _TeacherManageGradesScreenState
     super.dispose();
   }
 
-  void calculateGrade() {
-    final assignment =
-        double.tryParse(assignmentController.text);
+  void loadExistingGrade(String? studentId) {
+    if (studentId == null) {
+      assignmentController.clear();
+      midtermController.clear();
+      finalController.clear();
+      totalMark = null;
+      letterGrade = null;
+      result = null;
+      return;
+    }
 
-    final midterm =
-        double.tryParse(midtermController.text);
+    final Grade? existing = findGrade(selectedCourse, studentId);
+    if (existing != null) {
+      assignmentController.text = formatMark(existing.assignment);
+      midtermController.text = formatMark(existing.midterm);
+      finalController.text = formatMark(existing.finalExam);
+      totalMark = existing.total;
+      letterGrade = existing.letterGrade;
+      result = existing.isPassed ? 'Passed' : 'Failed';
+    } else {
+      assignmentController.clear();
+      midtermController.clear();
+      finalController.clear();
+      totalMark = null;
+      letterGrade = null;
+      result = null;
+    }
+  }
 
-    final finalExam =
-        double.tryParse(finalController.text);
+  void calculateAndSaveGrade() {
+    final double? assignment = double.tryParse(assignmentController.text);
+    final double? midterm = double.tryParse(midtermController.text);
+    final double? finalExam = double.tryParse(finalController.text);
 
     if (selectedStudent == null) {
       showMessage('Please select a student.');
       return;
     }
 
-    if (assignment == null ||
-        midterm == null ||
-        finalExam == null) {
+    if (assignment == null || midterm == null || finalExam == null) {
       showMessage('Please enter all three marks.');
       return;
     }
@@ -112,34 +107,35 @@ class _TeacherManageGradesScreenState
       return;
     }
 
-    final total = assignment + midterm + finalExam;
+    final Grade newGrade = Grade(
+      courseCode: selectedCourse,
+      studentId: selectedStudent!,
+      assignment: assignment,
+      midterm: midterm,
+      finalExam: finalExam,
+    );
 
-    String grade;
-
-    if (total >= 90) {
-      grade = 'A';
-    } else if (total >= 80) {
-      grade = 'B';
-    } else if (total >= 70) {
-      grade = 'C';
-    } else if (total >= 60) {
-      grade = 'D';
-    } else {
-      grade = 'F';
-    }
+    saveGrade(newGrade);
 
     setState(() {
-      totalMark = total;
-      letterGrade = grade;
-      result = total >= 60 ? 'Passed' : 'Failed';
+      totalMark = newGrade.total;
+      letterGrade = newGrade.letterGrade;
+      result = newGrade.isPassed ? 'Passed' : 'Failed';
     });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Grade calculated and saved!'),
+        backgroundColor: Colors.green,
+      ),
+    );
   }
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: maroon,
+        backgroundColor: AppTheme.maroon,
       ),
     );
   }
@@ -158,11 +154,9 @@ class _TeacherManageGradesScreenState
 
   @override
   Widget build(BuildContext context) {
-    final students = studentsByCourse[selectedCourse] ?? [];
+    final List<Student> students = studentsInCourse(selectedCourse);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F4F6),
-
       appBar: AppBar(
         title: const Text(
           'Manage Grades',
@@ -171,249 +165,204 @@ class _TeacherManageGradesScreenState
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: maroon,
+        backgroundColor: AppTheme.maroon,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Student Grades',
-              style: TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 6),
-
-            const Text(
-              'Select a course and student to enter their marks.',
-              style: TextStyle(color: Colors.black54),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Select Course
-            _buildSectionTitle('Select Course'),
-
-            const SizedBox(height: 8),
-
-            _buildDropdown(
-              value: selectedCourse,
-              items: courses.map((course) {
-                return DropdownMenuItem<String>(
-                  value: course['code'],
-                  child: Text(course['code']!),
-                );
-              }).toList(),
-              onChanged: (value) {
-                setState(() {
-                  selectedCourse = value!;
-                  selectedStudent = null;
-                  totalMark = null;
-                  letterGrade = null;
-                  result = null;
-                });
-
-                assignmentController.clear();
-                midtermController.clear();
-                finalController.clear();
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-            // Select Student
-            _buildSectionTitle('Select Student'),
-
-            const SizedBox(height: 8),
-
-            _buildDropdown(
-              value: selectedStudent,
-              hint: 'Choose a student',
-              items: students.map((student) {
-                return DropdownMenuItem<String>(
-                  value: student['id'],
-                  child: Text(student['name']!),
-                );
-              }).toList(),
-              onChanged: (value) {
-                setState(() {
-                  selectedStudent = value;
-                  totalMark = null;
-                  letterGrade = null;
-                  result = null;
-                });
-
-                assignmentController.clear();
-                midtermController.clear();
-                finalController.clear();
-              },
-            ),
-
-            const SizedBox(height: 25),
-
-            // Grade Entry
-            _buildSectionTitle('Enter Student Marks'),
-
-            const SizedBox(height: 15),
-
-            _buildMarkField(
-              title: 'Assignment Mark',
-              subtitle: 'Maximum mark: 20',
-              controller: assignmentController,
-              icon: Icons.assignment,
-            ),
-
-            const SizedBox(height: 15),
-
-            _buildMarkField(
-              title: 'Midterm Exam',
-              subtitle: 'Maximum mark: 30',
-              controller: midtermController,
-              icon: Icons.edit_note,
-            ),
-
-            const SizedBox(height: 15),
-
-            _buildMarkField(
-              title: 'Final Exam',
-              subtitle: 'Maximum mark: 50',
-              controller: finalController,
-              icon: Icons.school,
-            ),
-
-            const SizedBox(height: 25),
-
-            // Calculate Button
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton.icon(
-                onPressed: calculateGrade,
-                icon: const Icon(Icons.calculate),
-                label: const Text(
-                  'Calculate Grade',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: maroon,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // Clear Button
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: OutlinedButton.icon(
-                onPressed: clearGrades,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Clear Marks'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: maroon,
-                  side: BorderSide(color: maroon),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 25),
-
-            // Grade Result
-            if (totalMark != null)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(
-                    color: const Color(0xFF780A3D),
-                    width: 1.2,
-                  ),
-                ),
-
-                child: Column(
-                  children: [
-                    const Text(
-                      'Grade Result',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
+      body: courses.isEmpty
+          ? const Center(child: Text('No courses assigned yet.'))
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Student Grades',
+                    style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.bold,
                     ),
-
-                    const SizedBox(height: 15),
-
-                    Text(
-                      '${totalMark!.toStringAsFixed(1)} / 100',
-                      style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.bold,
-                        color: maroon,
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    Text(
-                      'Letter Grade: $letterGrade',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: result == 'Passed'
-                            ? Colors.green.shade100
-                            : Colors.red.shade100,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        result!,
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Select a course and student to enter and save marks.',
+                    style: TextStyle(color: Colors.black54),
+                  ),
+                  const SizedBox(height: 20),
+                  _buildSectionTitle('Select Course'),
+                  const SizedBox(height: 8),
+                  _buildDropdown(
+                    fieldKey: const ValueKey('course_dropdown'),
+                    initialValue: selectedCourse,
+                    items: courses.map((course) {
+                      return DropdownMenuItem<String>(
+                        value: course.courseCode,
+                        child: Text(
+                          '${course.courseCode} - ${course.courseName}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        selectedCourse = value!;
+                        selectedStudent = null;
+                        loadExistingGrade(null);
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  _buildSectionTitle('Select Student'),
+                  const SizedBox(height: 8),
+                  _buildDropdown(
+                    fieldKey: ValueKey('student_dropdown_$selectedCourse'),
+                    initialValue: selectedStudent,
+                    hint: 'Choose a student',
+                    items: students.map((student) {
+                      return DropdownMenuItem<String>(
+                        value: student.id,
+                        child: Text('${student.name} (${student.id})'),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        selectedStudent = value;
+                        loadExistingGrade(value);
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 25),
+                  _buildSectionTitle('Enter Student Marks'),
+                  const SizedBox(height: 15),
+                  _buildMarkField(
+                    title: 'Assignment Mark',
+                    subtitle: 'Maximum mark: 20',
+                    controller: assignmentController,
+                    icon: Icons.assignment,
+                  ),
+                  const SizedBox(height: 15),
+                  _buildMarkField(
+                    title: 'Midterm Exam',
+                    subtitle: 'Maximum mark: 30',
+                    controller: midtermController,
+                    icon: Icons.edit_note,
+                  ),
+                  const SizedBox(height: 15),
+                  _buildMarkField(
+                    title: 'Final Exam',
+                    subtitle: 'Maximum mark: 50',
+                    controller: finalController,
+                    icon: Icons.school,
+                  ),
+                  const SizedBox(height: 25),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton.icon(
+                      onPressed: calculateAndSaveGrade,
+                      icon: const Icon(Icons.save),
+                      label: const Text(
+                        'Calculate & Save Grade',
                         style: TextStyle(
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: result == 'Passed'
-                              ? Colors.green.shade800
-                              : Colors.red.shade800,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.maroon,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: clearGrades,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Clear Marks'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.maroon,
+                        side: const BorderSide(color: AppTheme.maroon),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 25),
+                  if (totalMark != null)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                          color: AppTheme.maroon,
+                          width: 1.2,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'Grade Result',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 15),
+                          Text(
+                            '${formatMark(totalMark!)} / 100',
+                            style: const TextStyle(
+                              fontSize: 30,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.maroon,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Letter Grade: $letterGrade',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: result == 'Passed'
+                                  ? Colors.green.shade100
+                                  : Colors.red.shade100,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              result!,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: result == 'Passed'
+                                    ? Colors.green.shade800
+                                    : Colors.red.shade800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
-          ],
-        ),
-      ),
+            ),
     );
   }
 
-  // Section Title
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
@@ -424,9 +373,9 @@ class _TeacherManageGradesScreenState
     );
   }
 
-  // Dropdown
   Widget _buildDropdown({
-    required String? value,
+    required Key fieldKey,
+    required String? initialValue,
     required List<DropdownMenuItem<String>> items,
     required ValueChanged<String?> onChanged,
     String? hint,
@@ -438,7 +387,8 @@ class _TeacherManageGradesScreenState
         borderRadius: BorderRadius.circular(12),
       ),
       child: DropdownButtonFormField<String>(
-        value: value,
+        key: fieldKey,
+        initialValue: initialValue,
         hint: hint == null ? null : Text(hint),
         decoration: const InputDecoration(
           border: InputBorder.none,
@@ -450,7 +400,6 @@ class _TeacherManageGradesScreenState
     );
   }
 
-  // Mark Input Field
   Widget _buildMarkField({
     required String title,
     required String subtitle,
@@ -467,25 +416,19 @@ class _TeacherManageGradesScreenState
         children: [
           Icon(
             icon,
-            color: maroon,
+            color: AppTheme.maroon,
             size: 28,
           ),
-
           const SizedBox(width: 12),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-
                 const SizedBox(height: 4),
-
                 Text(
                   subtitle,
                   style: const TextStyle(
@@ -496,7 +439,6 @@ class _TeacherManageGradesScreenState
               ],
             ),
           ),
-
           SizedBox(
             width: 75,
             child: TextField(
@@ -508,7 +450,7 @@ class _TeacherManageGradesScreenState
               decoration: InputDecoration(
                 hintText: '0',
                 filled: true,
-                fillColor: const Color(0xFFF7F4F6),
+                fillColor: AppTheme.background,
                 contentPadding: const EdgeInsets.symmetric(
                   vertical: 12,
                   horizontal: 5,

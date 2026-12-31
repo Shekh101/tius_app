@@ -1,60 +1,86 @@
 import 'package:flutter/material.dart';
-import 'courses_screen.dart';
-import 'schedule_screen.dart';
-import 'grades_screen.dart';
-import 'attendance_screen.dart';
+import '../data/helpers.dart';
+import '../data/sample_assignments.dart';
+import '../data/sample_attendance.dart';
+import '../data/sample_courses.dart';
+import '../data/sample_grades.dart';
+import '../models/course.dart';
+import '../theme/app_theme.dart';
+import '../widgets/course_card.dart';
+import '../widgets/custom_app_bar.dart';
+import '../widgets/dashboard_card.dart';
+import '../widgets/navigation_menu.dart';
+import 'academic_screen.dart';
 import 'announcements_screen.dart';
+import 'assignments_screen.dart';
+import 'attendance_screen.dart';
+import 'courses_screen.dart';
+import 'exams_screen.dart';
+import 'grades_screen.dart';
+import 'notifications_screen.dart';
+import 'schedule_screen.dart';
 import 'student_profile_screen.dart';
 
-class StudentDashboard extends StatelessWidget {
+class StudentDashboard extends StatefulWidget {
+  final String studentId;
   final String studentName;
 
   const StudentDashboard({
     super.key,
+    required this.studentId,
     required this.studentName,
   });
 
   @override
+  State<StudentDashboard> createState() => _StudentDashboardState();
+}
+
+class _StudentDashboardState extends State<StudentDashboard> {
+  Future<void> openScreen(Widget screen) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => screen),
+    );
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final double gpa = calculateGpa(widget.studentId);
+    final double attendance =
+        overallAttendance(widget.studentId, sampleCourses);
+    final int pendingAssignments = pendingAssignmentsCount();
+    final List<Course> upcomingClasses =
+        sortByNextClass(sampleCourses).take(3).toList();
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F4F6),
-
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF780A3D),
-        foregroundColor: Colors.white,
-        title: const Text(
-          'TIU Student Portal',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-       actions: [
-  IconButton(
-    onPressed: () {
-      Navigator.pop(context);
-    },
-    icon: const Icon(Icons.logout),
-    tooltip: 'Logout',
-  ),
-],
+      appBar: CustomAppBar(
+        title: 'TIU Student Portal',
+        actions: [
+          IconButton(
+            onPressed: () {
+              showLogoutDialog(context);
+            },
+            icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
+          ),
+        ],
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
-            // Welcome Section
             Text(
-              'Hello, $studentName 👋',
+              'Hello, ${widget.studentName} 👋',
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF780A3D),
+                color: AppTheme.maroon,
               ),
             ),
-
             const SizedBox(height: 8),
-
             const Text(
               'Welcome to your student dashboard.',
               style: TextStyle(
@@ -62,329 +88,134 @@ class StudentDashboard extends StatelessWidget {
                 color: Colors.black54,
               ),
             ),
-
             const SizedBox(height: 25),
-
-            // Academic Overview
-            const Text(
-              'Academic Overview',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _buildInfoCard(
-                    'Courses',
-                    '6',
-                    Icons.menu_book,
-                  ),
+            _buildSectionTitle('Academic Overview'),
+            DashboardOverview(
+              cards: [
+                DashboardCard(
+                  title: 'Courses',
+                  value: '${sampleCourses.length}',
+                  icon: Icons.menu_book,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildInfoCard(
-                    'GPA',
-                    '3.65',
-                    Icons.grade,
-                  ),
+                DashboardCard(
+                  title: 'GPA',
+                  value: gpa.toStringAsFixed(2),
+                  icon: Icons.grade,
+                ),
+                DashboardCard(
+                  title: 'Attendance',
+                  value: '${attendance.toStringAsFixed(0)}%',
+                  icon: Icons.calendar_month,
+                ),
+                DashboardCard(
+                  title: 'Assignments Due',
+                  value: '$pendingAssignments',
+                  icon: Icons.assignment,
                 ),
               ],
             ),
-
-            const SizedBox(height: 12),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _buildInfoCard(
-                    'Attendance',
-                    '92%',
-                    Icons.calendar_month,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildInfoCard(
-                    'Assignments',
-                    '3',
-                    Icons.assignment,
-                  ),
-                ),
-              ],
-            ),
-
             const SizedBox(height: 30),
-
-            // Quick Access
-            const Text(
-              'Quick Access',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
+            _buildSectionTitle('Quick Access'),
+            NavigationMenuItem(
+              title: 'My Profile',
+              subtitle: 'View your personal and academic information',
+              icon: Icons.person,
+              onTap: () {
+                openScreen(const StudentProfileScreen());
+              },
             ),
-
-            const SizedBox(height: 15),
-
-           _buildMenuItem(
-       'My Courses',
-       'View your enrolled courses',
-        Icons.menu_book,
-       onTap: () {
-        Navigator.push(
-         context,
-        MaterialPageRoute(
-         builder: (context) => const CoursesScreen(),
-      ),
-    );
-  },
-),
-
-
-_buildMenuItem(
-  'My Profile',
-  'View your personal and academic information',
-  Icons.person,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const StudentProfileScreen(),
-      ),
-    );
-  },
-),
-
-
-_buildMenuItem(
-  'Attendance',
-  'Check your attendance records',
-  Icons.fact_check,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const AttendanceScreen(),
-      ),
-    );
-  },
-),
-
-
-            _buildMenuItem(
-  'My Schedule',
-  'View your weekly timetable',
-  Icons.calendar_month,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const ScheduleScreen(),
-      ),
-    );
-  },
-),
-
-      _buildMenuItem(
-       'My Grades',
-       'View your academic results',
-        Icons.grade,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const GradesScreen(),
-      ),
-    );
-  },
-),
-
-           _buildMenuItem(
-  'Announcements',
-  'Stay updated with university news',
-  Icons.campaign,
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const AnnouncementsScreen(),
-      ),
-    );
-  },
-),
-
+            NavigationMenuItem(
+              title: 'My Courses',
+              subtitle: 'View your enrolled courses',
+              icon: Icons.menu_book,
+              onTap: () {
+                openScreen(const CoursesScreen());
+              },
+            ),
+            NavigationMenuItem(
+              title: 'My Schedule',
+              subtitle: 'View your weekly timetable',
+              icon: Icons.calendar_month,
+              onTap: () {
+                openScreen(const ScheduleScreen());
+              },
+            ),
+            NavigationMenuItem(
+              title: 'My Grades',
+              subtitle: 'View your academic results',
+              icon: Icons.grade,
+              onTap: () {
+                openScreen(GradesScreen(studentId: widget.studentId));
+              },
+            ),
+            NavigationMenuItem(
+              title: 'Attendance',
+              subtitle: 'Check your attendance records',
+              icon: Icons.fact_check,
+              onTap: () {
+                openScreen(AttendanceScreen(studentId: widget.studentId));
+              },
+            ),
+            NavigationMenuItem(
+              title: 'Exams',
+              subtitle: 'View your midterm and final exam timetable',
+              icon: Icons.event_note,
+              onTap: () {
+                openScreen(const ExamsScreen());
+              },
+            ),
+            NavigationMenuItem(
+              title: 'Academic Information',
+              subtitle: 'GPA, credits, program and grading scale',
+              icon: Icons.account_balance,
+              onTap: () {
+                openScreen(AcademicScreen(studentId: widget.studentId));
+              },
+            ),
+            NavigationMenuItem(
+              title: 'Assignments',
+              subtitle: 'View and track your assignments',
+              icon: Icons.assignment,
+              onTap: () {
+                openScreen(const AssignmentsScreen());
+              },
+            ),
+            NavigationMenuItem(
+              title: 'Announcements',
+              subtitle: 'Stay updated with university news',
+              icon: Icons.campaign,
+              onTap: () {
+                openScreen(const AnnouncementsScreen());
+              },
+            ),
+            NavigationMenuItem(
+              title: 'Notifications',
+              subtitle: 'View your latest notifications',
+              icon: Icons.notifications,
+              onTap: () {
+                openScreen(const NotificationsScreen());
+              },
+            ),
             const SizedBox(height: 25),
-
-            // Upcoming Classes
-            const Text(
-              'Upcoming Classes',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: const Row(
-                children: [
-                  Icon(
-                    Icons.access_time,
-                    color: Color(0xFF780A3D),
-                    size: 30,
-                  ),
-
-                  SizedBox(width: 15),
-
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Mobile Application Development',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: 5),
-                        Text(
-                          '09:00 AM - 10:30 AM',
-                          style: TextStyle(
-                            color: Colors.black54,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildSectionTitle('Upcoming Classes'),
+            for (final course in upcomingClasses)
+              UpcomingClassCard(course: course),
           ],
         ),
       ),
     );
   }
 
-  // Academic Information Card
-  Widget _buildInfoCard(
-    String title,
-    String value,
-    IconData icon,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            icon,
-            color: const Color(0xFF780A3D),
-            size: 28,
-          ),
-
-          const SizedBox(height: 12),
-
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 23,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF780A3D),
-            ),
-          ),
-
-          const SizedBox(height: 5),
-
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.black54,
-            ),
-          ),
-        ],
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 19,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
-
-  // Quick Access Menu Item
- Widget _buildMenuItem(
-  String title,
-  String subtitle,
-  IconData icon, {
-  VoidCallback? onTap,
-}) {
-  return InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(15),
-    child: Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF7EAF0),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              icon,
-              color: const Color(0xFF780A3D),
-            ),
-          ),
-
-          const SizedBox(width: 15),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: Colors.black54,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const Icon(
-            Icons.arrow_forward_ios,
-            size: 16,
-            color: Colors.grey,
-          ),
-        ],
-      ),
-    ),
-  );
-}
 }

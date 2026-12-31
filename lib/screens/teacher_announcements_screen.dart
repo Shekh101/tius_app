@@ -1,7 +1,17 @@
 import 'package:flutter/material.dart';
+import '../data/helpers.dart';
+import '../data/sample_announcements.dart';
+import '../data/sample_courses.dart';
+import '../models/announcement.dart';
+import '../theme/app_theme.dart';
 
 class TeacherAnnouncementsScreen extends StatefulWidget {
-  const TeacherAnnouncementsScreen({super.key});
+  final String teacherName;
+
+  const TeacherAnnouncementsScreen({
+    super.key,
+    required this.teacherName,
+  });
 
   @override
   State<TeacherAnnouncementsScreen> createState() =>
@@ -10,47 +20,20 @@ class TeacherAnnouncementsScreen extends StatefulWidget {
 
 class _TeacherAnnouncementsScreenState
     extends State<TeacherAnnouncementsScreen> {
-  final Color maroon = const Color(0xFF780A3D);
+  final TextEditingController titleController = TextEditingController();
+  final TextEditingController messageController = TextEditingController();
 
-  final TextEditingController titleController =
-      TextEditingController();
-
-  final TextEditingController messageController =
-      TextEditingController();
-
+  late final List<String> courses;
   String selectedCourse = 'All Students';
 
-  final List<String> courses = [
-    'All Students',
-    'ITCS312',
-    'ITCS301',
-    'ITCS305',
-    'ITCS310',
-  ];
-
-  final List<Map<String, String>> announcements = [
-    {
-      'title': 'Welcome to the New Semester',
-      'message':
-          'Welcome everyone! We wish you a successful and productive semester.',
-      'course': 'All Students',
-      'date': 'December 20, 2026',
-    },
-    {
-      'title': 'Mobile Application Assignment',
-      'message':
-          'Please complete your Flutter assignment before the deadline.',
-      'course': 'ITCS312',
-      'date': 'December 22, 2026',
-    },
-    {
-      'title': 'Database Quiz',
-      'message':
-          'A short database quiz will be held during the next class.',
-      'course': 'ITCS301',
-      'date': 'December 24, 2026',
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    courses = ['All Students'];
+    for (final course in coursesForTeacher(widget.teacherName)) {
+      courses.add(course.courseCode);
+    }
+  }
 
   @override
   void dispose() {
@@ -59,9 +42,9 @@ class _TeacherAnnouncementsScreenState
     super.dispose();
   }
 
-  void publishAnnouncement() {
-    final title = titleController.text.trim();
-    final message = messageController.text.trim();
+  void publishAnnouncement(BuildContext dialogContext) {
+    final String title = titleController.text.trim();
+    final String message = messageController.text.trim();
 
     if (title.isEmpty || message.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -73,19 +56,23 @@ class _TeacherAnnouncementsScreenState
     }
 
     setState(() {
-      announcements.insert(0, {
-        'title': title,
-        'message': message,
-        'course': selectedCourse,
-        'date': 'December 26, 2026',
-      });
-
+      announcementList.insert(
+        0,
+        Announcement(
+          title: title,
+          message: message,
+          category: 'Course',
+          course: selectedCourse,
+          date: formatDate(DateTime.now()),
+          author: widget.teacherName,
+        ),
+      );
       titleController.clear();
       messageController.clear();
       selectedCourse = 'All Students';
     });
 
-    Navigator.pop(context);
+    Navigator.pop(dialogContext);
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -95,9 +82,9 @@ class _TeacherAnnouncementsScreenState
     );
   }
 
-  void deleteAnnouncement(int index) {
+  void deleteAnnouncement(Announcement announcement) {
     setState(() {
-      announcements.removeAt(index);
+      announcementList.remove(announcement);
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -110,7 +97,6 @@ class _TeacherAnnouncementsScreenState
   void showAddAnnouncementDialog() {
     titleController.clear();
     messageController.clear();
-
     selectedCourse = 'All Students';
 
     showDialog(
@@ -121,11 +107,8 @@ class _TeacherAnnouncementsScreenState
             return AlertDialog(
               title: const Text(
                 'New Announcement',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
-
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -137,9 +120,7 @@ class _TeacherAnnouncementsScreenState
                         border: OutlineInputBorder(),
                       ),
                     ),
-
                     const SizedBox(height: 15),
-
                     TextField(
                       controller: messageController,
                       maxLines: 4,
@@ -149,24 +130,20 @@ class _TeacherAnnouncementsScreenState
                         border: OutlineInputBorder(),
                       ),
                     ),
-
                     const SizedBox(height: 15),
-
                     DropdownButtonFormField<String>(
-                      value: selectedCourse,
+                      initialValue: selectedCourse,
                       isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Target Course',
                         border: OutlineInputBorder(),
                       ),
-
                       items: courses.map((course) {
                         return DropdownMenuItem<String>(
                           value: course,
                           child: Text(course),
                         );
                       }).toList(),
-
                       onChanged: (value) {
                         updateDialog(() {
                           selectedCourse = value!;
@@ -176,7 +153,6 @@ class _TeacherAnnouncementsScreenState
                   ],
                 ),
               ),
-
               actions: [
                 TextButton(
                   onPressed: () {
@@ -184,11 +160,12 @@ class _TeacherAnnouncementsScreenState
                   },
                   child: const Text('Cancel'),
                 ),
-
                 ElevatedButton(
-                  onPressed: publishAnnouncement,
+                  onPressed: () {
+                    publishAnnouncement(dialogContext);
+                  },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: maroon,
+                    backgroundColor: AppTheme.maroon,
                     foregroundColor: Colors.white,
                   ),
                   child: const Text('Publish'),
@@ -203,9 +180,10 @@ class _TeacherAnnouncementsScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F4F6),
+    final List<Announcement> announcements =
+        announcementsByAuthor(widget.teacherName);
 
+    return Scaffold(
       appBar: AppBar(
         title: const Text(
           'Announcements',
@@ -214,21 +192,18 @@ class _TeacherAnnouncementsScreenState
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: maroon,
+        backgroundColor: AppTheme.maroon,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-
       floatingActionButton: FloatingActionButton.extended(
         onPressed: showAddAnnouncementDialog,
-        backgroundColor: maroon,
+        backgroundColor: AppTheme.maroon,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('New Announcement'),
       ),
-
       body: Padding(
         padding: const EdgeInsets.all(16),
-
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -239,27 +214,19 @@ class _TeacherAnnouncementsScreenState
                 fontWeight: FontWeight.bold,
               ),
             ),
-
             const SizedBox(height: 6),
-
             const Text(
               'Share important information with your students.',
-              style: TextStyle(
-                color: Colors.black54,
-              ),
+              style: TextStyle(color: Colors.black54),
             ),
-
             const SizedBox(height: 20),
-
-            // Announcement Count
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: maroon,
+                color: AppTheme.maroon,
                 borderRadius: BorderRadius.circular(15),
               ),
-
               child: Row(
                 children: [
                   const Icon(
@@ -267,21 +234,15 @@ class _TeacherAnnouncementsScreenState
                     color: Colors.white,
                     size: 35,
                   ),
-
                   const SizedBox(width: 15),
-
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
                         'Total Announcements',
-                        style: TextStyle(
-                          color: Colors.white70,
-                        ),
+                        style: TextStyle(color: Colors.white70),
                       ),
-
                       const SizedBox(height: 5),
-
                       Text(
                         '${announcements.length}',
                         style: const TextStyle(
@@ -295,9 +256,7 @@ class _TeacherAnnouncementsScreenState
                 ],
               ),
             ),
-
             const SizedBox(height: 25),
-
             const Text(
               'Published Announcements',
               style: TextStyle(
@@ -305,10 +264,7 @@ class _TeacherAnnouncementsScreenState
                 fontWeight: FontWeight.bold,
               ),
             ),
-
             const SizedBox(height: 12),
-
-            // Announcement List
             Expanded(
               child: announcements.isEmpty
                   ? const Center(
@@ -322,55 +278,38 @@ class _TeacherAnnouncementsScreenState
                     )
                   : ListView.builder(
                       itemCount: announcements.length,
-
                       itemBuilder: (context, index) {
-                        final announcement =
-                            announcements[index];
+                        final Announcement announcement = announcements[index];
 
                         return Card(
-                          color: Colors.white,
-                          elevation: 2,
-                          margin: const EdgeInsets.only(
-                            bottom: 14,
-                          ),
-
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-
+                          margin: const EdgeInsets.only(bottom: 14),
                           child: Padding(
                             padding: const EdgeInsets.all(16),
-
                             child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
                                   children: [
-                                    CircleAvatar(
-                                      backgroundColor:
-                                          const Color(0xFFF7EAF0),
+                                    const CircleAvatar(
+                                      backgroundColor: AppTheme.lightMaroon,
                                       child: Icon(
                                         Icons.campaign,
-                                        color: maroon,
+                                        color: AppTheme.maroon,
                                       ),
                                     ),
-
                                     const SizedBox(width: 10),
-
                                     Expanded(
                                       child: Text(
-                                        announcement['title']!,
+                                        announcement.title,
                                         style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ),
-
                                     IconButton(
                                       onPressed: () {
-                                        deleteAnnouncement(index);
+                                        deleteAnnouncement(announcement);
                                       },
                                       icon: const Icon(
                                         Icons.delete_outline,
@@ -380,19 +319,15 @@ class _TeacherAnnouncementsScreenState
                                     ),
                                   ],
                                 ),
-
                                 const SizedBox(height: 12),
-
                                 Text(
-                                  announcement['message']!,
+                                  announcement.message,
                                   style: const TextStyle(
                                     color: Colors.black87,
                                     height: 1.5,
                                   ),
                                 ),
-
                                 const SizedBox(height: 15),
-
                                 Row(
                                   children: [
                                     const Icon(
@@ -400,30 +335,24 @@ class _TeacherAnnouncementsScreenState
                                       size: 16,
                                       color: Colors.grey,
                                     ),
-
                                     const SizedBox(width: 5),
-
                                     Text(
-                                      announcement['course']!,
-                                      style: TextStyle(
-                                        color: maroon,
+                                      announcement.course,
+                                      style: const TextStyle(
+                                        color: AppTheme.maroon,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 12,
                                       ),
                                     ),
-
                                     const Spacer(),
-
                                     const Icon(
                                       Icons.calendar_today,
                                       size: 14,
                                       color: Colors.grey,
                                     ),
-
                                     const SizedBox(width: 5),
-
                                     Text(
-                                      announcement['date']!,
+                                      announcement.date,
                                       style: const TextStyle(
                                         color: Colors.grey,
                                         fontSize: 11,

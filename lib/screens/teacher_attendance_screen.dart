@@ -1,71 +1,48 @@
 import 'package:flutter/material.dart';
+import '../data/sample_attendance.dart';
+import '../data/sample_courses.dart';
+import '../data/sample_students.dart';
+import '../models/course.dart';
+import '../models/student.dart';
+import '../theme/app_theme.dart';
 
 class TeacherAttendanceScreen extends StatefulWidget {
-  const TeacherAttendanceScreen({super.key});
+  final String teacherName;
+
+  const TeacherAttendanceScreen({
+    super.key,
+    required this.teacherName,
+  });
 
   @override
   State<TeacherAttendanceScreen> createState() =>
       _TeacherAttendanceScreenState();
 }
 
-class _TeacherAttendanceScreenState
-    extends State<TeacherAttendanceScreen> {
-  final Color maroon = const Color(0xFF780A3D);
+class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
+  late final List<Course> courses;
+  late String selectedCourse;
 
-  String selectedCourse = 'ITCS312';
+  final Map<String, String> attendance = {};
 
-  final List<Map<String, String>> courses = [
-    {
-      'code': 'ITCS312',
-      'name': 'Mobile Application Development',
-    },
-    {
-      'code': 'ITCS301',
-      'name': 'Database Systems',
-    },
-    {
-      'code': 'ITCS305',
-      'name': 'Web Development',
-    },
-    {
-      'code': 'ITCS310',
-      'name': 'Software Engineering',
-    },
-  ];
-
-  final Map<String, List<Map<String, dynamic>>> studentsByCourse = {
-    'ITCS312': [
-      {'id': '202400123', 'name': 'Ahmed Mohammed'},
-      {'id': '202400124', 'name': 'Sara Ali'},
-      {'id': '202400125', 'name': 'Omar Hassan'},
-    ],
-    'ITCS301': [
-      {'id': '202400126', 'name': 'Dilan Karim'},
-      {'id': '202400127', 'name': 'Aram Ahmed'},
-    ],
-    'ITCS305': [
-      {'id': '202400128', 'name': 'Lana Mustafa'},
-      {'id': '202400129', 'name': 'Kawa Ali'},
-    ],
-    'ITCS310': [
-      {'id': '202400130', 'name': 'Rojin Mohammed'},
-      {'id': '202400131', 'name': 'Haval Omar'},
-    ],
-  };
-
-final Map<String, String> attendance = {};
+  @override
+  void initState() {
+    super.initState();
+    courses = coursesForTeacher(widget.teacherName);
+    selectedCourse = courses.isEmpty ? '' : courses.first.courseCode;
+  }
 
   String getStudentKey(String courseCode, String studentId) {
     return '${courseCode}_$studentId';
   }
 
   String getAttendance(String studentId) {
-    final key = getStudentKey(selectedCourse, studentId);
+    final String key = getStudentKey(selectedCourse, studentId);
     return attendance[key] ?? 'Present';
   }
 
   void changeAttendance(String studentId, String status) {
-    final key = getStudentKey(selectedCourse, studentId);
+    final String key = getStudentKey(selectedCourse, studentId);
 
     setState(() {
       attendance[key] = status;
@@ -73,13 +50,11 @@ final Map<String, String> attendance = {};
   }
 
   void resetAttendance() {
-    setState(() {
-      for (final student in studentsByCourse[selectedCourse]!) {
-        final key = getStudentKey(
-          selectedCourse,
-          student['id'],
-        );
+    final List<Student> students = studentsInCourse(selectedCourse);
 
+    setState(() {
+      for (final student in students) {
+        final String key = getStudentKey(selectedCourse, student.id);
         attendance.remove(key);
       }
     });
@@ -91,16 +66,33 @@ final Map<String, String> attendance = {};
     );
   }
 
+  void saveSessionAttendance() {
+    final List<Student> students = studentsInCourse(selectedCourse);
+
+    for (final student in students) {
+      recordAttendance(student.id, selectedCourse, getAttendance(student.id));
+    }
+
+    setState(() {});
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Attendance saved for $selectedCourse!'),
+        backgroundColor: Colors.green,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final students = studentsByCourse[selectedCourse] ?? [];
+    final List<Student> students = studentsInCourse(selectedCourse);
 
     int presentCount = 0;
     int absentCount = 0;
     int lateCount = 0;
 
     for (final student in students) {
-      final status = getAttendance(student['id']);
+      final String status = getAttendance(student.id);
 
       if (status == 'Present') {
         presentCount++;
@@ -112,8 +104,6 @@ final Map<String, String> attendance = {};
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F4F6),
-
       appBar: AppBar(
         title: const Text(
           'Attendance Management',
@@ -122,265 +112,233 @@ final Map<String, String> attendance = {};
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: maroon,
+        backgroundColor: AppTheme.maroon,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Manage Attendance',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 6),
-
-            const Text(
-              'Select a course and record student attendance.',
-              style: TextStyle(color: Colors.black54),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Course Selection
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-
-              child: DropdownButtonFormField<String>(
-                value: selectedCourse,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Select Course',
-                  border: InputBorder.none,
-                ),
-
-                items: courses.map((course) {
-                  return DropdownMenuItem<String>(
-                    value: course['code'],
-                    child: Text(course['code']!),
-                  );
-                }).toList(),
-
-                onChanged: (value) {
-                  setState(() {
-                    selectedCourse = value!;
-                  });
-                },
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Attendance Statistics
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatisticsCard(
-                    'Present',
-                    presentCount.toString(),
-                    Colors.green,
-                    Icons.check_circle,
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                Expanded(
-                  child: _buildStatisticsCard(
-                    'Absent',
-                    absentCount.toString(),
-                    Colors.red,
-                    Icons.cancel,
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                Expanded(
-                  child: _buildStatisticsCard(
-                    'Late',
-                    lateCount.toString(),
-                    Colors.orange,
-                    Icons.access_time,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 25),
-
-            // Student List Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Student List',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                TextButton.icon(
-                  onPressed: resetAttendance,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Reset'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: maroon,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 10),
-
-            // Students
-            Expanded(
-              child: ListView.builder(
-                itemCount: students.length,
-
-                itemBuilder: (context, index) {
-                  final student = students[index];
-
-                  final status = getAttendance(student['id']);
-
-                  return Card(
-                    color: Colors.white,
-                    elevation: 2,
-                    margin: const EdgeInsets.only(bottom: 12),
-
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+      body: courses.isEmpty
+          ? const Center(child: Text('No courses assigned yet.'))
+          : Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Manage Attendance',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
                     ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Select a course and record student attendance.',
+                    style: TextStyle(color: Colors.black54),
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: DropdownButtonFormField<String>(
+                      initialValue: selectedCourse,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Select Course',
+                        border: InputBorder.none,
+                      ),
+                      items: courses.map((course) {
+                        return DropdownMenuItem<String>(
+                          value: course.courseCode,
+                          child: Text(
+                            '${course.courseCode} - ${course.courseName}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          selectedCourse = value!;
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildStatisticsCard(
+                          'Present',
+                          presentCount.toString(),
+                          Colors.green,
+                          Icons.check_circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildStatisticsCard(
+                          'Absent',
+                          absentCount.toString(),
+                          Colors.red,
+                          Icons.cancel,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildStatisticsCard(
+                          'Late',
+                          lateCount.toString(),
+                          Colors.orange,
+                          Icons.access_time,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Student List',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: resetAttendance,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Reset'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppTheme.maroon,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: students.length,
+                      itemBuilder: (context, index) {
+                        final Student student = students[index];
+                        final String status = getAttendance(student.id);
 
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              CircleAvatar(
-                                backgroundColor:
-                                    const Color(0xFFF7EAF0),
-                                child: Icon(
-                                  Icons.person,
-                                  color: maroon,
-                                ),
-                              ),
-
-                              const SizedBox(width: 12),
-
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
-                                    Text(
-                                      student['name'],
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
+                                    const CircleAvatar(
+                                      backgroundColor: AppTheme.lightMaroon,
+                                      child: Icon(
+                                        Icons.person,
+                                        color: AppTheme.maroon,
                                       ),
                                     ),
-
-                                    const SizedBox(height: 4),
-
-                                    Text(
-                                      'ID: ${student['id']}',
-                                      style: const TextStyle(
-                                        color: Colors.grey,
-                                        fontSize: 12,
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            student.name,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 15,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            'ID: ${student.id}',
+                                            style: const TextStyle(
+                                              color: Colors.grey,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
                                       ),
+                                    ),
+                                    _buildStatusBadge(status),
+                                  ],
+                                ),
+                                const SizedBox(height: 15),
+                                const Text(
+                                  'Attendance Status',
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    _buildStatusButton(
+                                      'Present',
+                                      Colors.green,
+                                      status,
+                                      () {
+                                        changeAttendance(student.id, 'Present');
+                                      },
+                                    ),
+                                    const SizedBox(width: 6),
+                                    _buildStatusButton(
+                                      'Absent',
+                                      Colors.red,
+                                      status,
+                                      () {
+                                        changeAttendance(student.id, 'Absent');
+                                      },
+                                    ),
+                                    const SizedBox(width: 6),
+                                    _buildStatusButton(
+                                      'Late',
+                                      Colors.orange,
+                                      status,
+                                      () {
+                                        changeAttendance(student.id, 'Late');
+                                      },
                                     ),
                                   ],
                                 ),
-                              ),
-
-                              _buildStatusBadge(status),
-                            ],
-                          ),
-
-                          const SizedBox(height: 15),
-
-                          const Text(
-                            'Attendance Status',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
+                              ],
                             ),
                           ),
-
-                          const SizedBox(height: 8),
-
-                          Row(
-                            children: [
-                              _buildStatusButton(
-                                'Present',
-                                Colors.green,
-                                status,
-                                () {
-                                  changeAttendance(
-                                    student['id'],
-                                    'Present',
-                                  );
-                                },
-                              ),
-
-                              const SizedBox(width: 6),
-
-                              _buildStatusButton(
-                                'Absent',
-                                Colors.red,
-                                status,
-                                () {
-                                  changeAttendance(
-                                    student['id'],
-                                    'Absent',
-                                  );
-                                },
-                              ),
-
-                              const SizedBox(width: 6),
-
-                              _buildStatusButton(
-                                'Late',
-                                Colors.orange,
-                                status,
-                                () {
-                                  changeAttendance(
-                                    student['id'],
-                                    'Late',
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ],
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: saveSessionAttendance,
+                      icon: const Icon(Icons.save),
+                      label: const Text(
+                        'Save Attendance',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.maroon,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
-                  );
-                },
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-      ),
     );
   }
 
-  // Statistics Card
   Widget _buildStatisticsCard(
     String title,
     String value,
@@ -392,12 +350,10 @@ final Map<String, String> attendance = {};
         vertical: 15,
         horizontal: 8,
       ),
-
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
       ),
-
       child: Column(
         children: [
           Icon(
@@ -405,9 +361,7 @@ final Map<String, String> attendance = {};
             color: color,
             size: 25,
           ),
-
           const SizedBox(height: 8),
-
           Text(
             value,
             style: TextStyle(
@@ -416,9 +370,7 @@ final Map<String, String> attendance = {};
               color: color,
             ),
           ),
-
           const SizedBox(height: 4),
-
           Text(
             title,
             style: const TextStyle(
@@ -431,7 +383,6 @@ final Map<String, String> attendance = {};
     );
   }
 
-  // Attendance Status Badge
   Widget _buildStatusBadge(String status) {
     Color color;
 
@@ -448,12 +399,10 @@ final Map<String, String> attendance = {};
         horizontal: 10,
         vertical: 6,
       ),
-
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
-
       child: Text(
         status,
         style: TextStyle(
@@ -465,37 +414,26 @@ final Map<String, String> attendance = {};
     );
   }
 
-  // Attendance Buttons
   Widget _buildStatusButton(
     String title,
     Color color,
     String currentStatus,
     VoidCallback onPressed,
   ) {
-    final isSelected = currentStatus == title;
+    final bool isSelected = currentStatus == title;
 
     return Expanded(
       child: OutlinedButton(
         onPressed: onPressed,
-
         style: OutlinedButton.styleFrom(
-          backgroundColor:
-              isSelected ? color : Colors.white,
-
-          foregroundColor:
-              isSelected ? Colors.white : color,
-
+          backgroundColor: isSelected ? color : Colors.white,
+          foregroundColor: isSelected ? Colors.white : color,
           side: BorderSide(color: color),
-
-          padding: const EdgeInsets.symmetric(
-            vertical: 10,
-          ),
-
+          padding: const EdgeInsets.symmetric(vertical: 10),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(9),
           ),
         ),
-
         child: Text(
           title,
           style: const TextStyle(

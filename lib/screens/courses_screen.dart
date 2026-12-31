@@ -1,30 +1,51 @@
 import 'package:flutter/material.dart';
 import '../data/sample_courses.dart';
 import '../models/course.dart';
+import '../theme/app_theme.dart';
+import '../widgets/course_card.dart';
 
-class CoursesScreen extends StatelessWidget {
+class CoursesScreen extends StatefulWidget {
   const CoursesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F4F6),
+  State<CoursesScreen> createState() => _CoursesScreenState();
+}
 
+class _CoursesScreenState extends State<CoursesScreen> {
+  final TextEditingController searchController = TextEditingController();
+  String searchText = '';
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  List<Course> get filteredCourses {
+    final String query = searchText.toLowerCase();
+    return sampleCourses.where((course) {
+      return course.courseName.toLowerCase().contains(query) ||
+          course.courseCode.toLowerCase().contains(query) ||
+          course.instructor.toLowerCase().contains(query);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Course> courses = filteredCourses;
+
+    return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF780A3D),
-        foregroundColor: Colors.white,
         title: const Text(
           'My Courses',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Page Heading
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -33,12 +54,10 @@ class CoursesScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF780A3D),
+                    color: AppTheme.maroon,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 Text(
                   'You have ${sampleCourses.length} courses this semester.',
                   style: const TextStyle(
@@ -46,141 +65,57 @@ class CoursesScreen extends StatelessWidget {
                     fontSize: 15,
                   ),
                 ),
+                const SizedBox(height: 15),
+                TextField(
+                  controller: searchController,
+                  onChanged: (value) {
+                    setState(() {
+                      searchText = value.trim();
+                    });
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Search by name, code or instructor',
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: AppTheme.maroon,
+                    ),
+                    suffixIcon: searchText.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              searchController.clear();
+                              setState(() {
+                                searchText = '';
+                              });
+                            },
+                          ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
-
-          // Courses List
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: sampleCourses.length,
-
-              itemBuilder: (context, index) {
-                final Course course = sampleCourses[index];
-
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 15),
-                  padding: const EdgeInsets.all(18),
-
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
+            child: courses.isEmpty
+                ? const Center(
+                    child: Text(
+                      'No courses match your search.',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                    itemCount: courses.length,
+                    itemBuilder: (context, index) {
+                      return CourseCard(course: courses[index]);
+                    },
                   ),
-
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Course Code
-                      Row(
-                        mainAxisAlignment:
-                            MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            course.courseCode,
-                            style: const TextStyle(
-                              color: Color(0xFF780A3D),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-
-                          const Icon(
-                            Icons.menu_book,
-                            color: Color(0xFFE6A323),
-                            size: 25,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      // Course Name
-                      Text(
-                        course.courseName,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      const SizedBox(height: 15),
-
-                      // Instructor
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.person_outline,
-                            size: 18,
-                            color: Colors.grey,
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          Text(
-                            course.instructor,
-                            style: const TextStyle(
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      // Credit Hours
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.school_outlined,
-                            size: 18,
-                            color: Colors.grey,
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          Text(
-                            '${course.creditHours} Credit Hours',
-                            style: const TextStyle(
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      // Schedule
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.access_time,
-                            size: 18,
-                            color: Colors.grey,
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          Text(
-                            course.schedule,
-                            style: const TextStyle(
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
           ),
         ],
       ),

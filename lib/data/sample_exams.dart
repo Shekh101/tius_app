@@ -1,0 +1,88 @@
+import '../models/exam.dart';
+
+final List<Exam> examList = [
+  Exam(
+    courseCode: 'ITCS312',
+    examType: 'Midterm',
+    date: DateTime(2027, 1, 10),
+    time: '09:00 AM - 10:30 AM',
+    room: 'Hall A-101',
+  ),
+  Exam(
+    courseCode: 'ITCS301',
+    examType: 'Midterm',
+    date: DateTime(2027, 1, 11),
+    time: '10:00 AM - 11:30 AM',
+    room: 'Hall A-102',
+  ),
+  Exam(
+    courseCode: 'ITCS305',
+    examType: 'Midterm',
+    date: DateTime(2027, 1, 12),
+    time: '11:00 AM - 12:30 PM',
+    room: 'Lab B-201',
+  ),
+  Exam(
+    courseCode: 'ITCS310',
+    examType: 'Midterm',
+    date: DateTime(2027, 1, 13),
+    time: '09:00 AM - 10:30 AM',
+    room: 'Hall A-103',
+  ),
+  Exam(
+    courseCode: 'ITCS315',
+    examType: 'Midterm',
+    date: DateTime(2027, 1, 14),
+    time: '10:00 AM - 11:30 AM',
+    room: 'Lab B-202',
+  ),
+  Exam(
+    courseCode: 'ITCS320',
+    examType: 'Midterm',
+    date: DateTime(2027, 1, 17),
+    time: '01:00 PM - 02:30 PM',
+    room: 'Hall A-101',
+  ),
+  Exam(
+    courseCode: 'ITCS312',
+    examType: 'Final',
+    date: DateTime(2027, 2, 21),
+    time: '09:00 AM - 11:00 AM',
+    room: 'Main Hall',
+  ),
+  Exam(
+    courseCode: 'ITCS301',
+    examType: 'Final',
+    date: DateTime(2027, 2, 22),
+    time: '10:00 AM - 12:00 PM',
+    room: 'Main Hall',
+  ),
+  Exam(
+    courseCode: 'ITCS305',
+    examType: 'Final',
+    date: DateTime(2027, 2, 23),
+    time: '11:00 AM - 01:00 PM',
+    room: 'Lab B-201',
+  ),
+  Exam(
+    courseCode: 'ITCS310',
+    examType: 'Final',
+    date: DateTime(2027, 2, 24),
+    time: '09:00 AM - 11:00 AM',
+    room: 'Main Hall',
+  ),
+  Exam(
+    courseCode: 'ITCS315',
+    examType: 'Final',
+    date: DateTime(2027, 2, 25),
+    time: '10:00 AM - 12:00 PM',
+    room: 'Lab B-202',
+  ),
+  Exam(
+    courseCode: 'ITCS320',
+    examType: 'Final',
+    date: DateTime(2027, 2, 28),
+    time: '01:00 PM - 03:00 PM',
+    room: 'Main Hall',
+  ),
+];

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../data/sample_courses.dart';
+import '../data/sample_grades.dart';
 import '../data/sample_user.dart';
 
 class StudentProfileScreen extends StatelessWidget {
@@ -9,7 +11,6 @@ class StudentProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Get the student account from our existing sample users.
     final student = sampleUsers.firstWhere(
       (user) => user.role == 'student',
     );
@@ -34,7 +35,6 @@ class StudentProfileScreen extends StatelessWidget {
 
         child: Column(
           children: [
-            // Profile Header
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(25),
@@ -101,7 +101,6 @@ class StudentProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 25),
 
-            // Personal Information
             _buildSectionTitle('Personal Information'),
 
             _buildInfoCard([
@@ -124,7 +123,6 @@ class StudentProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            // Academic Information
             _buildSectionTitle('Academic Information'),
 
             _buildInfoCard([
@@ -149,9 +147,14 @@ class StudentProfileScreen extends StatelessWidget {
                 'Third Year',
               ),
               _buildInfoRow(
+                Icons.menu_book_outlined,
+                'Enrolled Courses',
+                '${sampleCourses.length} courses',
+              ),
+              _buildInfoRow(
                 Icons.star_outline,
                 'GPA',
-                '3.65',
+                calculateGpa(student.id).toStringAsFixed(2),
               ),
             ]),
 
@@ -162,7 +165,6 @@ class StudentProfileScreen extends StatelessWidget {
     );
   }
 
-  // Section Title
   Widget _buildSectionTitle(String title) {
     return Align(
       alignment: Alignment.centerLeft,
@@ -180,7 +182,6 @@ class StudentProfileScreen extends StatelessWidget {
     );
   }
 
-  // Information Card
   Widget _buildInfoCard(List<Widget> children) {
     return Container(
       width: double.infinity,
@@ -195,7 +196,6 @@ class StudentProfileScreen extends StatelessWidget {
     );
   }
 
-  // Information Row
   Widget _buildInfoRow(
     IconData icon,
     String title,
