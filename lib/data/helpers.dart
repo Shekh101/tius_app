@@ -41,7 +41,7 @@ String classDay(Course course) {
 }
 
 String classTime(Course course) {
-  return course.schedule.split(' - ').last;
+  return course.schedule.split(' - ').skip(1).join(' - ');
 }
 
 int daysUntilClass(Course course) {

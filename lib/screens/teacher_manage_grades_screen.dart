@@ -66,7 +66,7 @@ class _TeacherManageGradesScreenState extends State<TeacherManageGradesScreen> {
       finalController.text = formatMark(existing.finalExam);
       totalMark = existing.total;
       letterGrade = existing.letterGrade;
-      result = existing.isPassed ? 'Passed' : 'Failed';
+      result = gradeResultForStudent(existing);
     } else {
       assignmentController.clear();
       midtermController.clear();
@@ -78,6 +78,7 @@ class _TeacherManageGradesScreenState extends State<TeacherManageGradesScreen> {
   }
 
   void calculateAndSaveGrade() {
+    final Course course = findCourse(selectedCourse);
     final double? assignment = double.tryParse(assignmentController.text);
     final double? midterm = double.tryParse(midtermController.text);
     final double? finalExam = double.tryParse(finalController.text);
@@ -92,18 +93,24 @@ class _TeacherManageGradesScreenState extends State<TeacherManageGradesScreen> {
       return;
     }
 
-    if (assignment < 0 || assignment > 20) {
-      showMessage('Assignment mark must be between 0 and 20.');
+    if (assignment < 0 || assignment > course.assignmentMax) {
+      showMessage(
+        'Assignment mark must be between 0 and ${formatMark(course.assignmentMax)}.',
+      );
       return;
     }
 
-    if (midterm < 0 || midterm > 30) {
-      showMessage('Midterm mark must be between 0 and 30.');
+    if (midterm < 0 || midterm > course.midtermMax) {
+      showMessage(
+        'Midterm mark must be between 0 and ${formatMark(course.midtermMax)}.',
+      );
       return;
     }
 
-    if (finalExam < 0 || finalExam > 50) {
-      showMessage('Final exam mark must be between 0 and 50.');
+    if (finalExam < 0 || finalExam > course.finalExamMax) {
+      showMessage(
+        'Final exam mark must be between 0 and ${formatMark(course.finalExamMax)}.',
+      );
       return;
     }
 
@@ -120,7 +127,7 @@ class _TeacherManageGradesScreenState extends State<TeacherManageGradesScreen> {
     setState(() {
       totalMark = newGrade.total;
       letterGrade = newGrade.letterGrade;
-      result = newGrade.isPassed ? 'Passed' : 'Failed';
+      result = gradeResultForStudent(newGrade);
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -155,6 +162,7 @@ class _TeacherManageGradesScreenState extends State<TeacherManageGradesScreen> {
   @override
   Widget build(BuildContext context) {
     final List<Student> students = studentsInCourse(selectedCourse);
+    final Course selectedCourseInfo = findCourse(selectedCourse);
 
     return Scaffold(
       appBar: AppBar(
@@ -235,21 +243,24 @@ class _TeacherManageGradesScreenState extends State<TeacherManageGradesScreen> {
                   const SizedBox(height: 15),
                   _buildMarkField(
                     title: 'Assignment Mark',
-                    subtitle: 'Maximum mark: 20',
+                    subtitle:
+                        'Maximum mark: ${formatMark(selectedCourseInfo.assignmentMax)}',
                     controller: assignmentController,
                     icon: Icons.assignment,
                   ),
                   const SizedBox(height: 15),
                   _buildMarkField(
                     title: 'Midterm Exam',
-                    subtitle: 'Maximum mark: 30',
+                    subtitle:
+                        'Maximum mark: ${formatMark(selectedCourseInfo.midtermMax)}',
                     controller: midtermController,
                     icon: Icons.edit_note,
                   ),
                   const SizedBox(height: 15),
                   _buildMarkField(
                     title: 'Final Exam',
-                    subtitle: 'Maximum mark: 50',
+                    subtitle:
+                        'Maximum mark: ${formatMark(selectedCourseInfo.finalExamMax)}',
                     controller: finalController,
                     icon: Icons.school,
                   ),
@@ -317,7 +328,7 @@ class _TeacherManageGradesScreenState extends State<TeacherManageGradesScreen> {
                           ),
                           const SizedBox(height: 15),
                           Text(
-                            '${formatMark(totalMark!)} / 100',
+                            '${formatMark(totalMark!)} / ${formatMark(selectedCourseInfo.totalAssessmentMarks)}',
                             style: const TextStyle(
                               fontSize: 30,
                               fontWeight: FontWeight.bold,
@@ -339,7 +350,7 @@ class _TeacherManageGradesScreenState extends State<TeacherManageGradesScreen> {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: result == 'Passed'
+                              color: result != 'Failed'
                                   ? Colors.green.shade100
                                   : Colors.red.shade100,
                               borderRadius: BorderRadius.circular(20),
@@ -348,7 +359,7 @@ class _TeacherManageGradesScreenState extends State<TeacherManageGradesScreen> {
                               result!,
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: result == 'Passed'
+                                color: result != 'Failed'
                                     ? Colors.green.shade800
                                     : Colors.red.shade800,
                               ),

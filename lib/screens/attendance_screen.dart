@@ -73,10 +73,35 @@ class AttendanceScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    overallPercentage >= 75
-                        ? 'Your attendance is good!'
-                        : 'Your attendance needs improvement.',
+                    'Combined attendance across your courses.',
                     style: const TextStyle(color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppTheme.lightMaroon,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.maroon.withValues(alpha: 0.12)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline, color: AppTheme.maroon),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'TIU requires at least $theoreticalAttendanceRequirement% attendance in theoretical courses '
+                      'and $appliedAttendanceRequirement% in applied or laboratory courses.',
+                      style: const TextStyle(
+                        color: AppTheme.maroon,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -139,8 +164,12 @@ class AttendanceScreen extends StatelessWidget {
                 final summary =
                     getAttendanceSummary(studentId, course.courseCode);
                 final double percentage = attendancePercentage(summary);
+                final int absences = summary['absent']!;
+                final int allowedAbsences = maximumAllowedAbsences(course);
+                final bool hasFailed =
+                    !meetsAttendanceRequirement(summary, course);
                 final Color statusColor =
-                    percentage >= 75 ? Colors.green : Colors.red;
+                    hasFailed ? Colors.red : Colors.green;
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 12),
@@ -161,6 +190,14 @@ class AttendanceScreen extends StatelessWidget {
                           course.courseCode,
                           style: const TextStyle(color: Colors.grey),
                         ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Required attendance: ${course.requiredAttendancePercent.toStringAsFixed(0)}%',
+                          style: const TextStyle(
+                            color: Colors.black54,
+                            fontSize: 12,
+                          ),
+                        ),
                         const SizedBox(height: 15),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -178,12 +215,85 @@ class AttendanceScreen extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                hasFailed ? Icons.cancel : Icons.check_circle,
+                                color: statusColor,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  hasFailed
+                                      ? 'Failed: $absences absences'
+                                      : 'Eligible: $absences of $allowedAbsences allowed absences',
+                                  style: TextStyle(
+                                    color: statusColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         LinearProgressIndicator(
                           value: percentage / 100,
                           backgroundColor: Colors.grey.shade200,
                           color: statusColor,
                           minHeight: 7,
                           borderRadius: BorderRadius.circular(10),
+                        ),
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          childrenPadding: const EdgeInsets.only(bottom: 8),
+                          title: Text(
+                            '$semesterWeekCount-week attendance record',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${List.generate(semesterWeekCount, (weekIndex) => getWeeklyAttendance(studentId, course.courseCode, weekIndex + 1)).where((status) => status != null).length} of $semesterWeekCount weeks recorded',
+                          ),
+                          children: [
+                            for (int week = 1; week <= semesterWeekCount; week++)
+                              ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                title: Text('Week $week'),
+                                trailing: Text(
+                                  getWeeklyAttendance(
+                                        studentId,
+                                        course.courseCode,
+                                        week,
+                                      ) ??
+                                      'Not recorded',
+                                  style: TextStyle(
+                                    color: _weeklyStatusColor(
+                                      getWeeklyAttendance(
+                                        studentId,
+                                        course.courseCode,
+                                        week,
+                                      ),
+                                    ),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ],
                     ),
@@ -237,5 +347,18 @@ class AttendanceScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Color _weeklyStatusColor(String? status) {
+    switch (status) {
+      case 'Present':
+        return Colors.green;
+      case 'Late':
+        return Colors.orange;
+      case 'Absent':
+        return Colors.red;
+      default:
+        return Colors.blueGrey;
+    }
   }
 }

@@ -102,3 +102,11 @@ double calculateGpa(String studentId) {
 
   return totalPoints / totalCredits;
 }
+
+String gradeResultForStudent(Grade grade) {
+  if (grade.total >= 70) return 'Passed';
+  if (grade.total >= 50 && calculateGpa(grade.studentId) > 2.0) {
+    return 'Conditional Pass';
+  }
+  return 'Failed';
+}

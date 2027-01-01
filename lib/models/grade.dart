@@ -17,23 +17,42 @@ class Grade {
 
   String get letterGrade => letterGradeFor(total);
 
-  bool get isPassed => total >= 60;
+  bool get isPassed => total >= 70;
 
   double get gradePoint {
-    if (letterGrade == 'A') return 4.0;
-    if (letterGrade == 'B') return 3.0;
-    if (letterGrade == 'C') return 2.0;
-    if (letterGrade == 'D') return 1.0;
-    return 0.0;
+    switch (letterGrade) {
+      case 'AA':
+        return 4.0;
+      case 'BA':
+        return 3.5;
+      case 'BB':
+        return 3.0;
+      case 'CB':
+        return 2.5;
+      case 'CC':
+        return 2.0;
+      case 'DC':
+        return 1.5;
+      case 'DD':
+        return 1.0;
+      case 'FD':
+        return 0.5;
+      default:
+        return 0.0;
+    }
   }
 }
 
 String letterGradeFor(double total) {
-  if (total >= 90) return 'A';
-  if (total >= 80) return 'B';
-  if (total >= 70) return 'C';
-  if (total >= 60) return 'D';
-  return 'F';
+  if (total >= 90) return 'AA';
+  if (total >= 85) return 'BA';
+  if (total >= 80) return 'BB';
+  if (total >= 75) return 'CB';
+  if (total >= 70) return 'CC';
+  if (total >= 60) return 'DC';
+  if (total >= 50) return 'DD';
+  if (total >= 40) return 'FD';
+  return 'FF';
 }
 
 String formatMark(double mark) {

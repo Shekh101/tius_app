@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
-import '../data/helpers.dart';
 import '../data/sample_assignments.dart';
 import '../data/sample_attendance.dart';
 import '../data/sample_courses.dart';
 import '../data/sample_grades.dart';
-import '../models/course.dart';
 import '../theme/app_theme.dart';
-import '../widgets/course_card.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/dashboard_card.dart';
 import '../widgets/navigation_menu.dart';
+import '../widgets/quick_access_bottom_bar.dart';
 import 'academic_screen.dart';
 import 'announcements_screen.dart';
 import 'assignments_screen.dart';
@@ -51,8 +49,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
     final double attendance =
         overallAttendance(widget.studentId, sampleCourses);
     final int pendingAssignments = pendingAssignmentsCount();
-    final List<Course> upcomingClasses =
-        sortByNextClass(sampleCourses).take(3).toList();
 
     return Scaffold(
       appBar: CustomAppBar(
@@ -67,15 +63,71 @@ class _StudentDashboardState extends State<StudentDashboard> {
           ),
         ],
       ),
+      bottomNavigationBar: QuickAccessBottomBar(
+        destinations: [
+          QuickAccessDestination(
+            label: 'Profile',
+            icon: Icons.person,
+            onTap: () => openScreen(const StudentProfileScreen()),
+          ),
+          QuickAccessDestination(
+            label: 'Courses',
+            icon: Icons.menu_book,
+            onTap: () => openScreen(const CoursesScreen()),
+          ),
+          QuickAccessDestination(
+            label: 'Schedule',
+            icon: Icons.calendar_month,
+            onTap: () => openScreen(const ScheduleScreen()),
+          ),
+          QuickAccessDestination(
+            label: 'Grades',
+            icon: Icons.grade,
+            onTap: () => openScreen(GradesScreen(studentId: widget.studentId)),
+          ),
+          QuickAccessDestination(
+            label: 'Attendance',
+            icon: Icons.fact_check,
+            onTap: () =>
+                openScreen(AttendanceScreen(studentId: widget.studentId)),
+          ),
+          QuickAccessDestination(
+            label: 'Exams',
+            icon: Icons.event_note,
+            onTap: () => openScreen(const ExamsScreen()),
+          ),
+          QuickAccessDestination(
+            label: 'Academic',
+            icon: Icons.account_balance,
+            onTap: () =>
+                openScreen(AcademicScreen(studentId: widget.studentId)),
+          ),
+          QuickAccessDestination(
+            label: 'Tasks',
+            icon: Icons.assignment,
+            onTap: () => openScreen(const AssignmentsScreen()),
+          ),
+          QuickAccessDestination(
+            label: 'News',
+            icon: Icons.campaign,
+            onTap: () => openScreen(const AnnouncementsScreen()),
+          ),
+          QuickAccessDestination(
+            label: 'Alerts',
+            icon: Icons.notifications,
+            onTap: () => openScreen(const NotificationsScreen()),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Hello, ${widget.studentName} 👋',
+              'Hello, ${widget.studentName}',
               style: const TextStyle(
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.maroon,
               ),
@@ -114,92 +166,14 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 ),
               ],
             ),
-            const SizedBox(height: 30),
-            _buildSectionTitle('Quick Access'),
-            NavigationMenuItem(
-              title: 'My Profile',
-              subtitle: 'View your personal and academic information',
-              icon: Icons.person,
-              onTap: () {
-                openScreen(const StudentProfileScreen());
-              },
-            ),
-            NavigationMenuItem(
-              title: 'My Courses',
-              subtitle: 'View your enrolled courses',
-              icon: Icons.menu_book,
-              onTap: () {
-                openScreen(const CoursesScreen());
-              },
-            ),
-            NavigationMenuItem(
-              title: 'My Schedule',
-              subtitle: 'View your weekly timetable',
-              icon: Icons.calendar_month,
-              onTap: () {
-                openScreen(const ScheduleScreen());
-              },
-            ),
-            NavigationMenuItem(
-              title: 'My Grades',
-              subtitle: 'View your academic results',
-              icon: Icons.grade,
-              onTap: () {
-                openScreen(GradesScreen(studentId: widget.studentId));
-              },
-            ),
-            NavigationMenuItem(
-              title: 'Attendance',
-              subtitle: 'Check your attendance records',
-              icon: Icons.fact_check,
-              onTap: () {
-                openScreen(AttendanceScreen(studentId: widget.studentId));
-              },
-            ),
-            NavigationMenuItem(
-              title: 'Exams',
-              subtitle: 'View your midterm and final exam timetable',
-              icon: Icons.event_note,
-              onTap: () {
-                openScreen(const ExamsScreen());
-              },
-            ),
-            NavigationMenuItem(
-              title: 'Academic Information',
-              subtitle: 'GPA, credits, program and grading scale',
-              icon: Icons.account_balance,
-              onTap: () {
-                openScreen(AcademicScreen(studentId: widget.studentId));
-              },
-            ),
-            NavigationMenuItem(
-              title: 'Assignments',
-              subtitle: 'View and track your assignments',
-              icon: Icons.assignment,
-              onTap: () {
-                openScreen(const AssignmentsScreen());
-              },
-            ),
-            NavigationMenuItem(
-              title: 'Announcements',
-              subtitle: 'Stay updated with university news',
-              icon: Icons.campaign,
-              onTap: () {
-                openScreen(const AnnouncementsScreen());
-              },
-            ),
+            const SizedBox(height: 24),
+            _buildSectionTitle('Notifications'),
             NavigationMenuItem(
               title: 'Notifications',
               subtitle: 'View your latest notifications',
               icon: Icons.notifications,
-              onTap: () {
-                openScreen(const NotificationsScreen());
-              },
+              onTap: () => openScreen(const NotificationsScreen()),
             ),
-            const SizedBox(height: 25),
-            _buildSectionTitle('Upcoming Classes'),
-            for (final course in upcomingClasses)
-              UpcomingClassCard(course: course),
           ],
         ),
       ),
@@ -209,12 +183,26 @@ class _StudentDashboardState extends State<StudentDashboard> {
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 15),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 19,
-          fontWeight: FontWeight.bold,
-        ),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 20,
+            decoration: BoxDecoration(
+              color: AppTheme.gold,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(width: 9),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF29232A),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -13,10 +13,10 @@ class GradesScreen extends StatelessWidget {
   });
 
   Color getGradeColor(String grade) {
-    if (grade == 'A') return Colors.green;
-    if (grade == 'B') return Colors.blue;
-    if (grade == 'C') return Colors.orange;
-    if (grade == 'D') return Colors.deepOrange;
+    if (grade == 'AA' || grade == 'BA') return Colors.green;
+    if (grade == 'BB' || grade == 'CB') return Colors.blue;
+    if (grade == 'CC' || grade == 'DC') return Colors.orange;
+    if (grade == 'DD' || grade == 'FD') return Colors.deepOrange;
     return Colors.red;
   }
 
@@ -129,6 +129,8 @@ class GradesScreen extends StatelessWidget {
                         final Grade grade = grades[index];
                         final String letter = grade.letterGrade;
                         final Color gradeColor = getGradeColor(letter);
+                        final String result = gradeResultForStudent(grade);
+                        final course = findCourse(grade.courseCode);
 
                         return Card(
                           margin: const EdgeInsets.only(bottom: 15),
@@ -188,10 +190,18 @@ class GradesScreen extends StatelessWidget {
                                     _buildMark(
                                       'Assignment',
                                       grade.assignment,
-                                      20,
+                                      course.assignmentMax,
                                     ),
-                                    _buildMark('Midterm', grade.midterm, 30),
-                                    _buildMark('Final', grade.finalExam, 50),
+                                    _buildMark(
+                                      'Midterm',
+                                      grade.midterm,
+                                      course.midtermMax,
+                                    ),
+                                    _buildMark(
+                                      'Final',
+                                      grade.finalExam,
+                                      course.finalExamMax,
+                                    ),
                                   ],
                                 ),
                                 const SizedBox(height: 18),
@@ -201,17 +211,17 @@ class GradesScreen extends StatelessWidget {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      grade.isPassed ? 'Passed' : 'Failed',
+                                      result,
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 15,
-                                        color: grade.isPassed
-                                            ? Colors.green
-                                            : Colors.red,
+                                        color: result == 'Failed'
+                                            ? Colors.red
+                                            : Colors.green,
                                       ),
                                     ),
                                     Text(
-                                      '${formatMark(grade.total)} / 100',
+                                      '${formatMark(grade.total)} / ${formatMark(course.totalAssessmentMarks)}',
                                       style: TextStyle(
                                         fontSize: 17,
                                         fontWeight: FontWeight.bold,
@@ -233,7 +243,7 @@ class GradesScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMark(String title, double mark, int maximum) {
+  Widget _buildMark(String title, double mark, double maximum) {
     return Column(
       children: [
         Text(

@@ -22,6 +22,7 @@ class TeacherAttendanceScreen extends StatefulWidget {
 class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
   late final List<Course> courses;
   late String selectedCourse;
+  int selectedWeek = 1;
 
   final Map<String, String> attendance = {};
 
@@ -38,7 +39,9 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
 
   String getAttendance(String studentId) {
     final String key = getStudentKey(selectedCourse, studentId);
-    return attendance[key] ?? 'Present';
+    return attendance[key] ??
+        getWeeklyAttendance(studentId, selectedCourse, selectedWeek) ??
+        'Present';
   }
 
   void changeAttendance(String studentId, String status) {
@@ -56,12 +59,13 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
       for (final student in students) {
         final String key = getStudentKey(selectedCourse, student.id);
         attendance.remove(key);
+        clearWeeklyAttendance(student.id, selectedCourse, selectedWeek);
       }
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Attendance has been reset.'),
+      SnackBar(
+        content: Text('Week $selectedWeek attendance has been reset.'),
       ),
     );
   }
@@ -70,14 +74,19 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
     final List<Student> students = studentsInCourse(selectedCourse);
 
     for (final student in students) {
-      recordAttendance(student.id, selectedCourse, getAttendance(student.id));
+      recordAttendance(
+        student.id,
+        selectedCourse,
+        selectedWeek,
+        getAttendance(student.id),
+      );
     }
 
     setState(() {});
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Attendance saved for $selectedCourse!'),
+        content: Text('Week $selectedWeek attendance saved for $selectedCourse.'),
         backgroundColor: Colors.green,
       ),
     );
@@ -165,37 +174,55 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildStatisticsCard(
-                          'Present',
-                          presentCount.toString(),
-                          Colors.green,
-                          Icons.check_circle,
-                        ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: DropdownButtonFormField<int>(
+                      initialValue: selectedWeek,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Select Week',
+                        border: InputBorder.none,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildStatisticsCard(
-                          'Absent',
-                          absentCount.toString(),
-                          Colors.red,
-                          Icons.cancel,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildStatisticsCard(
-                          'Late',
-                          lateCount.toString(),
-                          Colors.orange,
-                          Icons.access_time,
-                        ),
-                      ),
-                    ],
+                      items: List.generate(semesterWeekCount, (index) => index + 1)
+                          .map((week) => DropdownMenuItem<int>(
+                                value: week,
+                                child: Text('Week $week'),
+                              ))
+                          .toList(),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() {
+                          selectedWeek = value;
+                          attendance.clear();
+                        });
+                      },
+                    ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildCompactCount('Present', presentCount, Colors.green),
+                        _buildCompactCount('Absent', absentCount, Colors.red),
+                        _buildCompactCount('Late', lateCount, Colors.orange),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -339,46 +366,17 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
     );
   }
 
-  Widget _buildStatisticsCard(
+  Widget _buildCompactCount(
     String title,
-    String value,
+    int value,
     Color color,
-    IconData icon,
   ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        vertical: 15,
-        horizontal: 8,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            icon,
-            color: color,
-            size: 25,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Colors.black54,
-            ),
-          ),
-        ],
+    return Text(
+      '$title: $value',
+      style: TextStyle(
+        color: color,
+        fontWeight: FontWeight.w600,
+        fontSize: 13,
       ),
     );
   }
